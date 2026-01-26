@@ -22,7 +22,7 @@ calcTRENDY <- function(subtype) {
   # ---------------------------------------------------------------------------------------
   # Generate rasterList, smooth within 1995–2020 (centered 5-year mean), then keep MAGPIE years
   rasterList <- madrat::readSource("TRENDY", subtype = subtype)
-
+  
   magpieYears  <- paste0("y", seq(1995, 2020, 5))
   smoothRange  <- paste0("y", 1993:2022)
   half <- 2L  # 5-year window

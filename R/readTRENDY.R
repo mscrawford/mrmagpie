@@ -14,6 +14,7 @@
 #' \dontrun{
 #' readSource("TRENDY", subtype = "JSBACH")
 #' }
+
 readTRENDY <- function(subtype) {
 
   trendyYear <- 2022

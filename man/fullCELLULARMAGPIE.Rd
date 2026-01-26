@@ -13,7 +13,11 @@ fullCELLULARMAGPIE(
     "ggcmi_phase3_nchecks_9ca735cb", grass = "lpjml5p2_pasture"),
   isimip = NULL,
   clusterweight = NULL,
-  emu_id = NULL
+  emu_id = NULL,
+  carbonSource = "LPJmL",
+  carbonDGVM = NULL,
+  carbonGCM = NULL,
+  carbonScenario = NULL
 )
 }
 \arguments{
@@ -39,14 +43,26 @@ clustering within a region.}
 \item{isimip}{Defines isimip crop model input which replace maiz, tece, rice_pro and soybean}
 
 \item{clusterweight}{Should specific regions be resolved with more or less detail?
-                     Values > 1 mean higher share, < 1 lower share
-                     e.g. cfg$clusterweight <- c(LAM=2) means that
-                     a higher level of detail for region LAM if set to NULL
-                     all weights will be assumed to be 1. Examples:
-                     c(LAM=1.5,SSA=1.5,OAS=1.5) or c(LAM=2,SSA=2,OAS=2)
-\code{\link[madrat]{setConfig}} (e.g. for setting the mainfolder if not already set properly).}
+Values > 1 mean higher share, < 1 lower share
+e.g. cfg$clusterweight <- c(LAM=2) means that
+a higher level of detail for region LAM if set to NULL
+all weights will be assumed to be 1. Examples:
+c(LAM=1.5,SSA=1.5,OAS=1.5) or c(LAM=2,SSA=2,OAS=2)}
 
 \item{emu_id}{Pasture Soil carbon emulator ID}
+
+\item{carbonSource}{Source of carbon density data: "LPJmL" (default) or "External".
+When "External", uses calcCarbonExternal with specified DGVM.}
+
+\item{carbonDGVM}{DGVM model for external carbon (required if carbonSource="External"):
+"JSBACH3" or "JULES"}
+
+\item{carbonGCM}{GCM forcing for external carbon (required if carbonSource="External"):
+"IPSL-CM6A-LR", "MPI-ESM1-2-HR", or "UKESM1-0-LL"}
+
+\item{carbonScenario}{Climate scenario for external carbon (required if carbonSource="External"):
+                      "historical", "ssp126", "ssp370", or "ssp585"
+\code{\link[madrat]{setConfig}} (e.g. for setting the mainfolder if not already set properly).}
 }
 \description{
 Function that produces the complete cellular data set required
@@ -63,5 +79,5 @@ retrieveData("CELLULARMAGPIE", rev = numeric_version("12"),
 \code{\link[madrat]{setConfig}}
 }
 \author{
-Kristine Karstens, Jan Philipp Dietrich
+Kristine Karstens, Jan Philipp Dietrich, Michael Crawford
 }

@@ -24,9 +24,17 @@
 #'                      a higher level of detail for region LAM if set to NULL
 #'                      all weights will be assumed to be 1. Examples:
 #'                      c(LAM=1.5,SSA=1.5,OAS=1.5) or c(LAM=2,SSA=2,OAS=2)
+#' @param carbonSource Source of carbon density data: "LPJmL" (default) or "External".
+#'                     When "External", uses calcCarbonExternal with specified DGVM.
+#' @param carbonDGVM DGVM model for external carbon (required if carbonSource="External"):
+#'                   "JSBACH3" or "JULES"
+#' @param carbonGCM GCM forcing for external carbon (required if carbonSource="External"):
+#'                  "IPSL-CM6A-LR", "MPI-ESM1-2-HR", or "UKESM1-0-LL"
+#' @param carbonScenario Climate scenario for external carbon (required if carbonSource="External"):
+#'                       "historical", "ssp126", "ssp370", or "ssp585"
 #' \code{\link[madrat]{setConfig}} (e.g. for setting the mainfolder if not already set properly).
 #'
-#' @author Kristine Karstens, Jan Philipp Dietrich
+#' @author Kristine Karstens, Jan Philipp Dietrich, Michael Crawford
 #' @seealso
 #' \code{\link[madrat]{readSource}},\code{\link[madrat]{getCalculations}},\code{\link[madrat]{calcOutput}},
 #' \code{\link[madrat]{setConfig}}
@@ -50,9 +58,13 @@ fullCELLULARMAGPIE <- function(rev = numeric_version("0.1"), dev = "",
                                          grass = "lpjml5p2_pasture"),
                                isimip = NULL,
                                clusterweight = NULL,
-                               emu_id = NULL) { # nolint
+                               emu_id = NULL,
+                               carbonSource = "LPJmL",
+                               carbonDGVM = NULL,
+                               carbonGCM = NULL,
+                               carbonScenario = NULL) { # nolint
 
-  "!# @pucArguments ctype clusterweight"
+  "!# @pucArguments ctype clusterweight carbonSource carbonDGVM carbonGCM carbonScenario"
 
   withr::local_options(magclass_sizeLimit = 1e+12)
 
@@ -63,10 +75,34 @@ fullCELLULARMAGPIE <- function(rev = numeric_version("0.1"), dev = "",
   }
   cells       <- "lpjcell"
 
+ ### Validate external carbon parameters ###
+  if (carbonSource == "External") {
+    validDGVMs <- c("JSBACH3", "JULES")
+    validGCMs <- c("IPSL-CM6A-LR", "MPI-ESM1-2-HR", "UKESM1-0-LL")
+    validScenarios <- c("historical", "ssp126", "ssp370", "ssp585")
+    
+    if (is.null(carbonDGVM) || !carbonDGVM %in% validDGVMs) {
+      stop("carbonSource='External' requires carbonDGVM to be one of: ", paste(validDGVMs, collapse = ", "))
+    }
+    if (is.null(carbonGCM) || !carbonGCM %in% validGCMs) {
+      stop("carbonSource='External' requires carbonGCM to be one of: ", paste(validGCMs, collapse = ", "))
+    }
+    if (is.null(carbonScenario) || !carbonScenario %in% validScenarios) {
+      stop("carbonSource='External' requires carbonScenario to be one of: ", paste(validScenarios, collapse = ", "))
+    }
+    # JSBACH3 doesn't have ssp585
+    if (carbonDGVM == "JSBACH3" && carbonScenario == "ssp585") {
+      stop("JSBACH3 does not have ssp585 data available")
+    }
+  }
+
   message(paste0("Start preprocessing for \n climatescenario: ", climatetype,
                  "\n LPJmL-Versions: ", paste(names(lpjml), lpjml, sep = "->", collapse = ", "),
                  "\n clusterweight: ", paste(names(clusterweight), clusterweight, sep = ":", collapse = ", "),
-                 "\n isimip yield subtype: ", paste(names(isimip), isimip, sep = ":", collapse = ", ")))
+                 "\n isimip yield subtype: ", paste(names(isimip), isimip, sep = ":", collapse = ", "),
+                 "\n carbonSource: ", carbonSource,
+                 ifelse(carbonSource == "External",
+                        paste0(" (", carbonDGVM, "/", carbonGCM, "/", carbonScenario, ")"), "")))
 
   # Create version tag (will be returned at the very end of this function)
   versionTag <- paste(ctype,
@@ -81,6 +117,16 @@ fullCELLULARMAGPIE <- function(rev = numeric_version("0.1"), dev = "",
                               digest::digest(clusterweight, algo = getConfig("hash"))))
   versionTag <- ifelse(is.null(emu_id), versionTag,
                        paste0(versionTag, "_gsoilc-", emu_id))
+  # Add external carbon source to versionTag
+  if (carbonSource == "External") {
+    # Use abbreviated GCM name for readability
+    gcmShort <- switch(carbonGCM,
+                       "IPSL-CM6A-LR" = "IPSL",
+                       "MPI-ESM1-2-HR" = "MPI",
+                       "UKESM1-0-LL" = "UKESM",
+                       carbonGCM)
+    versionTag <- paste0(versionTag, "_carbon-", carbonDGVM, "-", gcmShort, "-", carbonScenario)
+  }
 
 
   magYearsPastLong <- c("y1995", "y2000", "y2005", "y2010", "y2015")
@@ -448,15 +494,47 @@ fullCELLULARMAGPIE <- function(rev = numeric_version("0.1"), dev = "",
              outputStatistics = stats, file = "criticalNitrogenSurplus_0.5.mz")
 
   # 52 carbon
-  calcOutput("Carbon", aggregate = FALSE, lpjml = lpjml, climatetype = climatetype, cells = cells,
-             round = NULL, years = lpjYears, outputStatistics = stats, file = "lpj_carbon_stocks_0.5.mz")
-  calcOutput("TopsoilCarbon", aggregate = FALSE, lpjml = lpjml, climatetype = climatetype, cells = cells,
-             round = NULL, years = lpjYears, outputStatistics = stats, file = "lpj_carbon_topsoil_0.5.mz")
+  if (carbonSource == "LPJmL") {
+    # Standard LPJmL carbon calculation
+    calcOutput("Carbon", aggregate = FALSE, lpjml = lpjml, climatetype = climatetype, cells = cells,
+               round = NULL, years = lpjYears, outputStatistics = stats, file = "lpj_carbon_stocks_0.5.mz")
+    calcOutput("TopsoilCarbon", aggregate = FALSE, lpjml = lpjml, climatetype = climatetype, cells = cells,
+               round = NULL, years = lpjYears, outputStatistics = stats, file = "lpj_carbon_topsoil_0.5.mz")
 
-  calcOutput("Carbon", aggregate = "cluster", lpjml = lpjml, climatetype = climatetype,  cells = cells,
-             round = 6, years = lpjYears, outputStatistics = stats, file = paste0("lpj_carbon_stocks_", ctype, ".mz"))
-  calcOutput("TopsoilCarbon", aggregate = "cluster", lpjml = lpjml, climatetype = climatetype, cells = cells,
-             round = 6, years = lpjYears, outputStatistics = stats, file = paste0("lpj_carbon_topsoil_", ctype, ".mz"))
+    calcOutput("Carbon", aggregate = "cluster", lpjml = lpjml, climatetype = climatetype,  cells = cells,
+               round = 6, years = lpjYears, outputStatistics = stats, file = paste0("lpj_carbon_stocks_", ctype, ".mz"))
+    calcOutput("TopsoilCarbon", aggregate = "cluster", lpjml = lpjml, climatetype = climatetype, cells = cells,
+               round = 6, years = lpjYears, outputStatistics = stats, file = paste0("lpj_carbon_topsoil_", ctype, ".mz"))
+
+  } else if (carbonSource == "External") {
+    # External DGVM carbon calculation (JSBACH3, JULES)
+    # Note: For future scenarios, spliceScenarios=TRUE combines historical (1951-2014) with future (2015-2100)
+    useSplice <- carbonScenario != "historical"
+
+    calcOutput("CarbonExternal", dgvm = carbonDGVM, gcm = carbonGCM, scenario = carbonScenario,
+               lpjml = lpjml, climatetype = climatetype, cells = cells, spliceScenarios = useSplice,
+               aggregate = FALSE, round = NULL, years = lpjYears, outputStatistics = stats, 
+               file = "lpj_carbon_stocks_0.5.mz")
+
+    # IMPORTANT: Use TopsoilCarbonExternal (not TopsoilCarbon) for external DGVMs!
+    # TopsoilCarbon uses LPJmL data which is inconsistent with external DGVM soilc,
+    # causing SOM constraint violations in MAgPIE (especially for JSBACH3 which has
+    # much lower soil carbon than LPJmL in some cells).
+    # TopsoilCarbonExternal calculates topsoil as 30% of external DGVM soilc.
+    calcOutput("TopsoilCarbonExternal", dgvm = carbonDGVM, gcm = carbonGCM, scenario = carbonScenario,
+               lpjml = lpjml, climatetype = climatetype, cells = cells, spliceScenarios = useSplice,
+               aggregate = FALSE, round = NULL, years = lpjYears, outputStatistics = stats,
+               file = "lpj_carbon_topsoil_0.5.mz")
+
+    calcOutput("CarbonExternal", dgvm = carbonDGVM, gcm = carbonGCM, scenario = carbonScenario,
+               lpjml = lpjml, climatetype = climatetype, cells = cells, spliceScenarios = useSplice,
+               aggregate = "cluster", round = 6, years = lpjYears, outputStatistics = stats,
+               file = paste0("lpj_carbon_stocks_", ctype, ".mz"))
+    calcOutput("TopsoilCarbonExternal", dgvm = carbonDGVM, gcm = carbonGCM, scenario = carbonScenario,
+               lpjml = lpjml, climatetype = climatetype, cells = cells, spliceScenarios = useSplice,
+               aggregate = "cluster", round = 6, years = lpjYears, outputStatistics = stats,
+               file = paste0("lpj_carbon_topsoil_", ctype, ".mz"))
+  }
 
   # 58 peatland
   calcOutput("Peatland", subtype = "degraded", cells = cells, aggregate = FALSE,
