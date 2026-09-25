@@ -68,7 +68,6 @@ importFrom(raster,
   extract
 )
 importFrom(readxl,read_xls)
-importFrom(rlang,.data)
 importFrom(stats,quantile)
 importFrom(terra,
   aggregate,

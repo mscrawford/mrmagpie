@@ -18,12 +18,12 @@
 #' \dontrun{
 #'   calcOutput("SchulteUebbing", warnNA = FALSE)
 #' }
-#' @importFrom rlang .data
 
 calcSchulteUebbing <- function() {
 
   # Their values, on the cells where they exist
   suData <- readSource("SchulteUebbing")
+  stopifnot(magclass::nyears(suData) == 1, magclass::ndata(suData) == 1)   # as.vector below is then cell order
   sourceCoords <- magclass::getCoords(suData)
   sourceValues <- as.vector(suData)
   has <- !is.na(sourceValues)
