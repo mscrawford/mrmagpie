@@ -464,7 +464,8 @@ fullCELLULARMAGPIE <- function(rev = numeric_version("0.1"), dev = "",
   calcOutput("NitrogenFixationRateNatural", cells = cells, aggregate = "cluster", round = 6,
              outputStatistics = stats, file = paste0("f50_NitrogenFixationRateNatural_", ctype, ".mz"))
 
-  calcOutput("SchulteUebbing", aggregate = FALSE, round = NULL,
+  # NA where Schulte-Uebbing et al. 2022 give no critical surplus (no boundary there, not zero)
+  calcOutput("SchulteUebbing", aggregate = FALSE, round = NULL, warnNA = FALSE,
              outputStatistics = stats, file = "criticalNitrogenSurplus_0.5.mz")
 
   # 52 carbon
