@@ -16,3 +16,4 @@
 ^_pkgdown\.yml$
 ^CODE_STYLE\.md$
 ^CONTRIBUTING\.md$
+^\.positai$
