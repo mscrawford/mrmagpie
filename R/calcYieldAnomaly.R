@@ -8,6 +8,7 @@
 #' @param kcr "all" or specific crop type to calculate vulnerability
 #' @param version "version of LPJmL to use
 #' @param timeStep years difference between time steps of the output
+#' @param gsadapt TRUE/FALSE to use the LPJmL version with or without gsadapt
 #' @return magpie object
 #' @author Edna J. Molina Bacca
 #' @examples
@@ -25,46 +26,42 @@ calcYieldAnomaly <- function(climatetype = "MRI-ESM2-0:ssp370", initialYear = 19
                              yearsOver = 30, kcr = "all", version = "lpjml5.10.0-m4",
                              timeStep = 5, gsadapt = TRUE) {
 
-  year <- celliso <- data <- value <- rollingMean <- anomaly <- NULL
-
   # LPJmL raw data from the initialYear - yearsOver + 1
 
-  subtype <- if(gsadapt) "cropsIR:pft_harvestc" else "cropsIR_constgsadapt:pft_harvestc"
+  subtype <- if (gsadapt) "cropsIR:pft_harvestc" else "cropsIR_constgsadapt:pft_harvestc"
   irrigLPJ <- calcOutput("LPJmLTransform", lpjmlversion = version,
-                    climatetype = climatetype, subtype = subtype,
-                    subdata = NULL, stage = "raw:cut",
-                    monthly = FALSE, aggregate = FALSE)[,,"irrigated"]
-  
-  subtype <- if(gsadapt) "cropsRF:pft_harvestc" else "cropsRF_constgsadapt:pft_harvestc"
+                         climatetype = climatetype, subtype = subtype,
+                         subdata = NULL, stage = "raw:cut",
+                         monthly = FALSE, aggregate = FALSE)[, , "irrigated"]
+
+  subtype <- if (gsadapt) "cropsRF:pft_harvestc" else "cropsRF_constgsadapt:pft_harvestc"
   rainfedLPJ <- calcOutput("LPJmLTransform", lpjmlversion = version,
-                    climatetype = climatetype, subtype = subtype,
-                    subdata = NULL, stage = "raw:cut",
-                    monthly = FALSE, aggregate = FALSE)[,,"rainfed"]
+                           climatetype = climatetype, subtype = subtype,
+                           subdata = NULL, stage = "raw:cut",
+                           monthly = FALSE, aggregate = FALSE)[, , "rainfed"]
 
-  years <- seq(initialYear - yearsOver + 1, endYear, 1)              
+  years <- seq(initialYear - yearsOver + 1, endYear, 1)
   lpjmLData <- mbind(irrigLPJ[, years, ], rainfedLPJ[, years, ])
-
 
   # Calculation of target years
   targetYears <- seq(initialYear, endYear, timeStep)
-   
+
   # rolling average and anonaly calculation
   out <- mbind(lapply(targetYears, function(y) {
-  window      <- lpjmLData[, seq(y - yearsOver + 1, y), ]
-  rollingMean <- setYears(dimSums(window, dim = 2) / yearsOver, y)
-  round((lpjmLData[, y, ] - rollingMean) / rollingMean, 2)
-  })) 
-  
+    window      <- lpjmLData[, seq(y - yearsOver + 1, y), ]
+    rollingMean <- setYears(dimSums(window, dim = 2) / yearsOver, y)
+    round((lpjmLData[, y, ] - rollingMean) / rollingMean, 2)
+  }))
 
   out[!is.finite(out)] <- 0
-  weight <-  calcOutput("AvlCropland", marginal_land = "magpie", cell_upper_bound = 0.9,
-                        aggregate = FALSE)[, , "q33_marginal"]
+  weight <- calcOutput("AvlCropland", marginal_land = "magpie", cell_upper_bound = 0.9,
+                       aggregate = FALSE)[, , "q33_marginal"]
   getNames(weight) <- NULL
 
   return(list(
     x = out,
     weight = weight,
-    unit ="Fraction (relative difference)",
+    unit = "Fraction (relative difference)",
     description = paste0("Relative difference from a", yearsOver, " moving average"),
     isocountries = FALSE
   ))

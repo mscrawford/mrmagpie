@@ -29,14 +29,14 @@ calcRiskYieldExtremes <- function(subtype = "MRI-ESM2-0:ssp370", initialYear = 2
                                   yearsOver = 30, kcr = "all", version = "lpjml5.10.0-m4",
                                   timeStep = 5, extremeType = "multi", gsadapt = TRUE, source = "Biess2024") {
 
- if (!(source %in% c("Biess2024"))) {
+  if (!(source %in% c("Biess2024"))) { # nolint: undesirable_function_linter.
     stop("Source is not available")
   }
 
- celliso <- year <- value <- valueHazard <- data <- eHaz <- eNoHaz <- r1 <- r0 <- NULL
+  celliso <- year <- value <- valueHazard <- data <- eHaz <- eNoHaz <- r1 <- r0 <- NULL
 
-#Converts only the unique labels and then maps them back with match(),
-# instead of running a regex over every row of a very long table.
+  # Converts only the unique labels and then maps them back with match(),
+  # instead of running a regex over every row of a very long table.
 
   asYear <- function(x) {
     u <- unique(x)
@@ -44,9 +44,9 @@ calcRiskYieldExtremes <- function(subtype = "MRI-ESM2-0:ssp370", initialYear = 2
   }
 
 
-targetYears <- as.integer(seq(initialYear, endYear, by = timeStep))
+  targetYears <- as.integer(seq(initialYear, endYear, by = timeStep))
 
- # ---- Hazard (binary) -------------------------------------------------------
+  # ---- Hazard (binary) -------------------------------------------------------
   binaryHazard <- as.data.table(readSource("Biess2024", subtype = paste0(subtype, ":", extremeType),
                                            subset = seq((initialYear - yearsOver + 1), endYear, 1)))
   setnames(binaryHazard, c("celliso.region.region1", "Year", "Data1.data.data1"), c("celliso", "year", "data"))
@@ -60,20 +60,20 @@ targetYears <- as.integer(seq(initialYear, endYear, by = timeStep))
   setnames(yieldAnomaly, c("x.y.iso", "irrigation.crop"), c("celliso", "data"))
   yieldAnomaly[, year := asYear(year)]
 
-  # Inner join 
+  # Inner join
   anomHazDT <- binaryHazard[yieldAnomaly, on = c("celliso", "year"), nomatch = NULL]
   rm(binaryHazard, yieldAnomaly)
 
-#sorting
- setkey(anomHazDT, celliso, data, year)
+  # sorting
+  setkey(anomHazDT, celliso, data, year)
 
 
-# Rounded anomalies split by hazard / no hazard. 
-anomHazDT[, `:=`(r1 = fifelse(valueHazard == 1, round(value, 2), NA_real_),
+  # Rounded anomalies split by hazard / no hazard.
+  anomHazDT[, `:=`(r1 = fifelse(valueHazard == 1, round(value, 2), NA_real_),
                    r0 = fifelse(valueHazard == 0, round(value, 2), NA_real_))]
 
- # ---- Expected anomaly with / without hazard in each window ------------------
- expectHaz <- rbindlist(lapply(targetYears, function(y) {
+  # ---- Expected anomaly with / without hazard in each window ------------------
+  expectHaz <- rbindlist(lapply(targetYears, function(y) {
     anomHazDT[year <= y & year > (y - yearsOver + 1),
               list(eHaz = mean(r1, na.rm = TRUE),
                    eNoHaz = mean(r0, na.rm = TRUE)),
@@ -84,7 +84,8 @@ anomHazDT[, `:=`(r1 = fifelse(valueHazard == 1, round(value, 2), NA_real_),
   # ---- Risk from the mean ----------------------------------------------------
   hazProbability <- as.data.table(calcOutput("ExtremesFrequency", subtype = paste0(subtype, ":", extremeType),
                                              initialYear = initialYear,
-                                             yearsOver = yearsOver, percentage = "fraction", method = source,
+                                             yearsOver = yearsOver, percentage = "fraction",
+                                             method = source, # nolint: undesirable_function_linter.
                                              aggregate = FALSE))
   setnames(hazProbability, c("x.y.iso", "Year"), c("celliso", "year"))
   hazProbability <- hazProbability[, year := asYear(year)][year %in% targetYears, list(celliso, year, value)]
@@ -99,7 +100,7 @@ anomHazDT[, `:=`(r1 = fifelse(valueHazard == 1, round(value, 2), NA_real_),
   # Make the risk zero for those year-crop combinations where pValue is larger than 0.05
   # (meaning that the Haz - noHaz data are not statistically different).
 
-pValue <- anomHazDT[year %in% targetYears,
+  pValue <- anomHazDT[year %in% targetYears,
                       list(pValue = wilcox.test(value[valueHazard == 1],
                                                 value[valueHazard == 0])$p.value),
                       by = list(data, year)]
@@ -112,7 +113,7 @@ pValue <- anomHazDT[year %in% targetYears,
   riskDT[nonSig, on = c("data", "year"), value := 0]
 
 
- # ---- To magpie -------------------------------------------------------------
+  # ---- To magpie -------------------------------------------------------------
   out <- as.magpie(riskDT, spatial = "celliso", temporal = "year")
   getNames(out) <- gsub("_", "\\.", getNames(out))
   getCells(out) <- gsub("_", "\\.", getCells(out))
