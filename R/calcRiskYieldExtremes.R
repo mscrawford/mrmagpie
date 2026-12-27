@@ -134,6 +134,8 @@ pValue <- anomHazDT[year %in% targetYears,
     weight = weight,
     unit = paste0("Fraction of yield at risk"),
     description = "Fraction of yield at risk due to extreme events based on a probabilistic risk analysis",
-    isocountries = FALSE
+    isocountries = FALSE,
+    # clusters without suitable cropland have zero weight; their risk is 0
+    aggregationArguments = list(zeroWeight = "allow")
   ))
 }
