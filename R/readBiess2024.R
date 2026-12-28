@@ -41,14 +41,19 @@ readBiess2024 <- function(subtype = "MRI-ESM2-0:ssp370:multi", subset = seq(1966
   variables <- if (subtype$variable == "multi") c("p_e", "pr", "tasmax") else subtype$variable
   rasters <- lapply(paste0(variables, "_", subtype$scenario, ".nc"), rast)
 
-  # Variable names (climate models available for all variables)
-  varNames <- Reduce(intersect, lapply(rasters, varnames))
-  varNames <- if (subtype$climatemodel == "all") varNames else grep(subtype$climatemodel, varNames, value = TRUE)
+  # Climate models available for all variables. Layers are named <model>_<suffix>_<year>, and the suffix differs
+  # between files (ensemble member or scenario)
+  models <- Reduce(intersect, lapply(rasters, function(r) sub("_.*", "", varnames(r))))
+  if (subtype$climatemodel != "all") models <- intersect(models, subtype$climatemodel)
+  if (length(models) == 0) stop("Biess2024: no data for ", subtype$climatemodel, " in ", subtype$scenario)
 
   # Subset of the data
-  years <- subset - 1849
-  namT <- paste0(varNames, "_", years)
-  rasters <- lapply(rasters, function(r) r[[namT]])
+  layers <- expand.grid(year = subset - 1849, model = models, stringsAsFactors = FALSE)
+  namT <- paste0(layers$model, "_", layers$year)
+  rasters <- lapply(rasters, function(r) {
+    varNames <- varnames(r)[match(layers$model, sub("_.*", "", varnames(r)))]
+    return(r[[paste0(varNames, "_", layers$year)]])
+  })
   rasterMulti <- if (length(rasters) > 1) (Reduce(`+`, rasters) > 0) * 1 else rasters[[1]]
   names(rasterMulti) <- namT
 
