@@ -29,6 +29,8 @@ calcYieldAnomaly(
 \item{version}{"version of LPJmL to use}
 
 \item{timeStep}{years difference between time steps of the output}
+
+\item{gsadapt}{TRUE/FALSE to use the LPJmL version with or without gsadapt}
 }
 \value{
 magpie object
