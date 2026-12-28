@@ -9,9 +9,9 @@ readBiess2024(subtype = "MRI-ESM2-0:ssp370:multi", subset = seq(1966, 2100, 1))
 \arguments{
 \item{subtype}{climatemodel:scenario:variable
 - climate model: specific (e.g., "MRI-ESM2-0") or "all"
-- scenario: ssp126, ssp245, ssp370 available
+- scenario: ssp126, ssp245, ssp370, ssp460, ssp585 available
 - variable: Occurrence of "p_e" (dry) , "pr" (wet), or "tasmax" (heat) extreams or multi
-  (any of the three) (0 or 1) in one year}
+  (any of the three, computed from the three files) (0 or 1) in one year}
 
 \item{subset}{Years to read as a vector}
 }

@@ -273,21 +273,23 @@ fullCELLULARMAGPIE <- function(rev = numeric_version("0.1"), dev = "",
   calcOutput("DegradationYieldReduction", aggregate = "cluster", round = 6,
              file = paste0("f14_degradation_yld_reduc_", ctype, ".mz"))
 
-  # Yield reduction risk due to extremes
-  calcOutput("RiskYieldExtremes", subtype = climatetype, initialYear = 2025,
-             endYear = lpjYears[length(lpjYears)],
-             yearsOver = 30, kcr = "all", version = lpjml,
-             timeStep = 5, extremeType = "multi", gsadapt = TRUE, source = "Biess2024",
-             aggregate = "cluster", round = 6,
-             outputStatistics = stats, file = paste0("f14_ext_yld_risk.cs3"))
+  # Yield reduction risk due to extremes (Biess2024 has no data for ssp119 and ssp534-over)
+  if (!grepl("ssp119|ssp534-over", climatetype)) {
+    calcOutput("RiskYieldExtremes", subtype = climatetype, initialYear = 2025,
+               endYear = lpjYears[length(lpjYears)],
+               yearsOver = 30, kcr = "all", version = lpjml,
+               timeStep = 5, extremeType = "multi", gsadapt = TRUE, source = "Biess2024",
+               aggregate = "cluster", round = 6,
+               outputStatistics = stats, file = paste0("f14_ext_yld_risk.cs3"))
 
-  # Yield reduction risk due to extremes constgsadapt
-  calcOutput("RiskYieldExtremes", subtype = climatetype, initialYear = 2025,
-             endYear = lpjYears[length(lpjYears)],
-             yearsOver = 30, kcr = "all", version = lpjml,
-             timeStep = 5, extremeType = "multi", gsadapt = FALSE, source = "Biess2024",
-             aggregate = "cluster", round = 6,
-             outputStatistics = stats, file = paste0("f14_ext_yld_risk_constgsadapt.cs3"))
+    # Yield reduction risk due to extremes constgsadapt
+    calcOutput("RiskYieldExtremes", subtype = climatetype, initialYear = 2025,
+               endYear = lpjYears[length(lpjYears)],
+               yearsOver = 30, kcr = "all", version = lpjml,
+               timeStep = 5, extremeType = "multi", gsadapt = FALSE, source = "Biess2024",
+               aggregate = "cluster", round = 6,
+               outputStatistics = stats, file = paste0("f14_ext_yld_risk_constgsadapt.cs3"))
+  }
 
   # 22 land conservation
   calcOutput("ProtectedAreaBaseline", nclasses = "seven",

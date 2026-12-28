@@ -9,9 +9,9 @@
 #'              the Southern Hemisphere.
 #' @param subtype climatemodel:scenario:variable
 #'           - climate model: specific (e.g., "MRI-ESM2-0") or "all"
-#'           - scenario: ssp126, ssp245, ssp370 available
+#'           - scenario: ssp126, ssp245, ssp370, ssp460, ssp585 available
 #'           - variable: Occurrence of "p_e" (dry) , "pr" (wet), or "tasmax" (heat) extreams or multi
-#'             (any of the three) (0 or 1) in one year
+#'             (any of the three, computed from the three files) (0 or 1) in one year
 #'
 #' @param subset Years to read as a vector
 #' @return MAgPIE object of the defined data
@@ -36,17 +36,21 @@ readBiess2024 <- function(subtype = "MRI-ESM2-0:ssp370:multi", subset = seq(1966
 
   mapping <- toolGetMappingCoord2Country(pretty = TRUE, extended = FALSE)
 
-  # Reads the specific file
-  rasterMulti <- rast(paste0(subtype$variable, "_", subtype$scenario, ".nc"))
+  # Reads the specific file. "multi" is computed from the three single extremes, as the multi files of ssp460 and
+  # ssp585 hold no data
+  variables <- if (subtype$variable == "multi") c("p_e", "pr", "tasmax") else subtype$variable
+  rasters <- lapply(paste0(variables, "_", subtype$scenario, ".nc"), rast)
 
-  # Variable names
-  varNames <- varnames(rasterMulti)
+  # Variable names (climate models available for all variables)
+  varNames <- Reduce(intersect, lapply(rasters, varnames))
   varNames <- if (subtype$climatemodel == "all") varNames else grep(subtype$climatemodel, varNames, value = TRUE)
 
   # Subset of the data
   years <- subset - 1849
   namT <- paste0(varNames, "_", years)
-  rasterMulti <- rasterMulti[[namT]]
+  rasters <- lapply(rasters, function(r) r[[namT]])
+  rasterMulti <- if (length(rasters) > 1) (Reduce(`+`, rasters) > 0) * 1 else rasters[[1]]
+  names(rasterMulti) <- namT
 
   rasterMulti <- disagg(rasterMulti, fact = 5)
 
